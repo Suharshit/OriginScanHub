@@ -16,6 +16,7 @@ export default function Shell({ user, children }: { user: User; children: React.
               <Link key={p.id} href={`/people/${p.id}`}>{p.id}</Link>
             ))}
             <Link href="/stats">Stats</Link>
+            <Link href="/viva">Viva</Link>
             <Link href="/prs">Pull requests</Link>
             <Link href="/activity">Activity</Link>
           </nav>
