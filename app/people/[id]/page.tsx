@@ -3,14 +3,15 @@ import Shell from "@/app/components/Shell";
 import TaskCard from "@/app/components/TaskCard";
 import { Bar, ScopeBadge } from "@/app/components/Badges";
 import { PEOPLE, TASKS, type Task } from "@/lib/data";
-import { getStates, requireUser, type TaskState } from "@/lib/server";
+import { getStates, requireUser, type TaskState, type User } from "@/lib/server";
 import { done, fmtDate, overdue, tally } from "@/lib/stats";
 
 export const dynamic = "force-dynamic";
 
-function Card({ t, states }: { t: Task; states: Map<string, TaskState> }) {
+function Card({ t, states, user }: { t: Task; states: Map<string, TaskState>; user: User }) {
   const s = states.get(t.id);
   const isDone = done(t, states);
+  const canEdit = t.scope !== "history" && (t.owner === user.name || user.lead);
   return (
     <TaskCard
       id={t.id}
@@ -33,7 +34,8 @@ function Card({ t, states }: { t: Task; states: Map<string, TaskState> }) {
       doneBy={s?.done_by ?? null}
       doneAt={s?.done_at ?? null}
       proof={s?.proof_url ?? null}
-      locked={t.scope === "history"}
+      locked={!canEdit}
+      lockedNote={t.scope !== "history" && !canEdit ? `Only ${t.owner} or the lead can tick this.` : undefined}
     />
   );
 }
@@ -76,7 +78,7 @@ export default async function Person({ params }: { params: Promise<{ id: string 
         <section key={g.title}>
           <h2>{g.title}</h2>
           <p className="small muted">{g.note}</p>
-          <div className="stack">{g.tasks.map((t) => <Card key={t.id} t={t} states={states} />)}</div>
+          <div className="stack">{g.tasks.map((t) => <Card key={t.id} t={t} states={states} user={user} />)}</div>
         </section>
       ))}
     </Shell>

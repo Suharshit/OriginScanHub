@@ -15,6 +15,7 @@ export interface TaskCardProps {
   doneAt: string | null;
   proof: string | null;
   locked?: boolean;
+  lockedNote?: string;
 }
 
 function Rich({ text }: { text: string }) {
@@ -71,6 +72,12 @@ export default function TaskCard(p: TaskCardProps) {
         {p.done && p.doneBy && (
           <p className="t-sec small muted">
             Ticked by {p.doneBy}{p.doneAt ? ` on ${new Date(p.doneAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}` : ""}
+          </p>
+        )}
+        {p.locked && p.lockedNote && (
+          <p className="t-sec small muted">
+            🔒 {p.lockedNote}
+            {p.proof && <> · <a href={p.proof} target="_blank" rel="noreferrer">proof link</a></>}
           </p>
         )}
         {!p.locked && (

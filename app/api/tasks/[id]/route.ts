@@ -8,6 +8,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const { id } = await ctx.params;
   const task = TASKS.find((t) => t.id === id);
   if (!task || task.scope === "history") return NextResponse.json({ error: "Unknown task" }, { status: 404 });
+  if (task.owner !== user.name && !user.lead) {
+    return NextResponse.json({ error: `Only ${task.owner} or the lead can change this task.` }, { status: 403 });
+  }
   const body = await req.json().catch(() => ({}));
   const patch: { done?: boolean; proof_url?: string | null } = {};
   if (typeof body.done === "boolean") patch.done = body.done;

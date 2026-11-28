@@ -275,6 +275,32 @@ export async function listPulls(): Promise<PullInfo[]> {
   );
 }
 
+export interface MergedPull {
+  number: number;
+  title: string;
+  url: string;
+  author: string;
+  mergedAt: string;
+  taskIds: string[];
+}
+
+export async function listMergedPulls(limit = 15): Promise<MergedPull[]> {
+  if (!GITHUB_TOKEN) return [];
+  const pulls = (await gh(`/repos/${GITHUB_REPO}/pulls?state=closed&sort=updated&direction=desc&per_page=50`)) as any[];
+  return pulls
+    .filter((p) => p.merged_at)
+    .sort((a, b) => b.merged_at.localeCompare(a.merged_at))
+    .slice(0, limit)
+    .map((p) => ({
+      number: p.number,
+      title: p.title,
+      url: p.html_url,
+      author: p.user?.login ?? "?",
+      mergedAt: p.merged_at,
+      taskIds: taskIdsIn(`${p.title}\n${p.body ?? ""}`),
+    }));
+}
+
 export async function getPull(number: number): Promise<PullInfo | undefined> {
   return (await listPulls()).find((p) => p.number === number);
 }

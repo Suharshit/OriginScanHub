@@ -1,6 +1,6 @@
 import Shell from "../components/Shell";
 import { TASKS } from "@/lib/data";
-import { GITHUB_REPO, canMerge, listPulls, requireUser, type PullInfo } from "@/lib/server";
+import { GITHUB_REPO, canMerge, listMergedPulls, listPulls, requireUser, type MergedPull, type PullInfo } from "@/lib/server";
 
 export const dynamic = "force-dynamic";
 
@@ -19,9 +19,10 @@ export default async function Prs({ searchParams }: { searchParams: Promise<{ m?
   const user = await requireUser();
   const { m } = await searchParams;
   let pulls: PullInfo[] = [];
+  let merged: MergedPull[] = [];
   let error = "";
   try {
-    pulls = await listPulls();
+    [pulls, merged] = await Promise.all([listPulls(), listMergedPulls()]);
   } catch (e) {
     error = (e as Error).message;
   }
@@ -83,6 +84,28 @@ export default async function Prs({ searchParams }: { searchParams: Promise<{ m?
           );
         })}
       </div>
+
+      {merged.length > 0 && (
+        <>
+          <h2>Recently merged</h2>
+          <div className="panel">
+            <table>
+              <thead><tr><th>PR</th><th>Title</th><th>Author</th><th>Merged</th><th>Tasks</th></tr></thead>
+              <tbody>
+                {merged.map((p) => (
+                  <tr key={p.number}>
+                    <td><a href={p.url} target="_blank" rel="noreferrer">#{p.number}</a></td>
+                    <td>{p.title}</td>
+                    <td className="small">{p.author}</td>
+                    <td className="small">{new Date(p.mergedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</td>
+                    <td className="small">{p.taskIds.join(", ") || "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
     </Shell>
   );
 }
