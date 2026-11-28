@@ -19,7 +19,7 @@ Changing a passcode logs everyone out.
 
 ## Editing tasks
 
-All tasks and project context are in `lib/data.ts`. Edit, push, and Vercel redeploys. Tick state is keyed by task ID, so keep IDs stable.
+All tasks and project context are in `lib/data.ts`. Edit and push to `main`: the Vercel project is linked to this repo, so every push to `main` deploys to https://originscan-hub.vercel.app on its own. Tick state is keyed by task ID, so keep IDs stable.
 
 ## Local run
 
