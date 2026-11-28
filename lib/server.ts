@@ -219,6 +219,23 @@ export function taskIdsIn(text: string): string[] {
   return [...ids].filter((id) => TASKS.some((t) => t.id === id));
 }
 
+// Fine-grained tokens can't get the Checks permission, so read GitHub Actions
+// workflow runs (Actions: read). Fall back to check runs if that is allowed instead.
+async function ciRuns(sha: string): Promise<{ check_runs: { name: string; status: string; conclusion: string | null }[] }> {
+  try {
+    const body = await gh(`/repos/${GITHUB_REPO}/actions/runs?head_sha=${sha}&per_page=50`);
+    const latest = new Map<string, { name: string; status: string; conclusion: string | null }>();
+    for (const r of body.workflow_runs || []) {
+      const name = r.name || r.path || "workflow";
+      if (!latest.has(name)) latest.set(name, { name, status: r.status, conclusion: r.conclusion });
+    }
+    if (latest.size) return { check_runs: [...latest.values()] };
+  } catch {
+    // no Actions permission: try check runs below
+  }
+  return gh(`/repos/${GITHUB_REPO}/commits/${sha}/check-runs?per_page=50`).catch(() => ({ check_runs: [] }));
+}
+
 export async function listPulls(): Promise<PullInfo[]> {
   if (!GITHUB_TOKEN) throw new Error("GITHUB_TOKEN is not set in Vercel yet.");
   const pulls = (await gh(`/repos/${GITHUB_REPO}/pulls?state=open&per_page=30`)) as any[];
@@ -226,7 +243,7 @@ export async function listPulls(): Promise<PullInfo[]> {
     pulls.map(async (p) => {
       const [detail, runs, reviews] = await Promise.all([
         gh(`/repos/${GITHUB_REPO}/pulls/${p.number}`),
-        gh(`/repos/${GITHUB_REPO}/commits/${p.head.sha}/check-runs?per_page=50`).catch(() => ({ check_runs: [] })),
+        ciRuns(p.head.sha),
         gh(`/repos/${GITHUB_REPO}/pulls/${p.number}/reviews`).catch(() => []),
       ]);
       const checks = (runs.check_runs || []).map((c: any) => ({ name: c.name, status: c.status, conclusion: c.conclusion }));
